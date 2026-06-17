@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local runtime files
+strategy_platform/local_config.json
+strategy_platform/server.out.log
+strategy_platform/server.err.log
+
+# Market data and generated reports
+binance_btc_data/
+backtest_reports/
+open-stragy/strategy-backtest/data/
+*.tar.gz
+
+# Local scratch data
+btc_*.json
+btc_*.txt
+btc_candles.json
+btc_data.json
+*.png
+
+# Editor/system files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

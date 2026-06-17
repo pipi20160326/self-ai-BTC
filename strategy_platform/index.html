@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Crypto Strategy Platform</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #08111f;
+      --panel: #121d30;
+      --panel-2: #0d1726;
+      --line: #2b3b55;
+      --text: #dbeafe;
+      --muted: #8aa0bd;
+      --blue: #60a5fa;
+      --red: #f87171;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+    }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56,189,248,.14), transparent 34%),
+        linear-gradient(135deg, #08111f 0%, #0c1320 52%, #111827 100%);
+      font-family: "Microsoft YaHei UI", "DIN Alternate", "Bahnschrift", sans-serif;
+    }
+    header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: rgba(8,17,31,.82);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+    h1 { font-size: 20px; margin: 0; color: #bfdbfe; letter-spacing: .2px; }
+    h2 { font-size: 16px; margin: 0 0 10px; color: #bfdbfe; }
+    main { max-width: 1660px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
+    .panel { background: rgba(18,29,48,.96); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 16px 42px rgba(0,0,0,.22); }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .grid-main { display: grid; grid-template-columns: 1.45fr .75fr; gap: 14px; }
+    .grid-two { display: grid; grid-template-columns: .95fr 1.05fr; gap: 14px; }
+    .data-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .status-card, .stat, .plan-card {
+      background: var(--panel-2);
+      border: 1px solid #253854;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    label { color: var(--muted); font-size: 12px; }
+    select, input, textarea {
+      background: #0a1322;
+      color: #e2e8f0;
+      border: 1px solid #43536d;
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 36px;
+    }
+    input[type="number"] { width: 96px; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: 1px solid #60a5fa;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    button.secondary { background: #23334c; border-color: #52657f; }
+    button.ghost { background: transparent; border-color: #43536d; color: #bfdbfe; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .long { color: var(--red); }
+    .short { color: var(--green); }
+    .range { color: var(--amber); }
+    .note { color: #cbd5e1; font-size: 13px; line-height: 1.7; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .error { color: #fca5a5; }
+    .ok { color: #86efac; }
+    .value { font-size: 18px; font-weight: 800; color: var(--blue); }
+    .caption { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
+    canvas { width: 100%; height: 590px; display: block; background: #0a1322; border-radius: 10px; cursor: grab; touch-action: none; }
+    canvas.dragging { cursor: grabbing; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { position: sticky; top: 0; background: #0a1322; color: #93c5fd; padding: 8px; text-align: left; z-index: 1; }
+    td { border-top: 1px solid #26354d; padding: 7px 8px; color: #dbeafe; vertical-align: top; }
+    tr { cursor: pointer; }
+    tr.selected td { background: rgba(96,165,250,.13); border-top-color: #60a5fa; }
+    .tablebox { max-height: 520px; overflow: auto; border-radius: 10px; border: 1px solid #26354d; margin-top: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; border: 1px solid #344863; background: #0a1322; color: #cbd5e1; font-size: 12px; }
+    .plan-title { font-size: 30px; line-height: 1.15; font-weight: 900; margin-bottom: 10px; }
+    .plan-lines { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .trade-detail { margin-top: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .splitline { height: 1px; background: var(--line); margin: 12px 0; }
+    @media (max-width: 1100px) {
+      .grid-main, .grid-two { grid-template-columns: 1fr; }
+      .data-grid, .stats, .plan-lines, .trade-detail { grid-template-columns: repeat(2, 1fr); }
+      canvas { height: 470px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Crypto Strategy Platform</h1>
+    <div class="row">
+      <span id="status" class="note">连接本地 MySQL 数据</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="row between">
+        <div class="row">
+          <label>当前币种</label>
+          <select id="symbolSelect" onchange="onSymbolChange()"></select>
+          <input id="newSymbol" placeholder="例如 ETHUSDT" />
+          <button onclick="addSymbol()">添加币种</button>
+          <button class="secondary" onclick="updateSymbol()">同步数据库K线</button>
+        </div>
+        <div class="row">
+          <span class="pill">默认只读数据库K线</span>
+          <span class="pill">预测/回测独立执行</span>
+        </div>
+      </div>
+      <div id="dataStatus" class="data-grid"></div>
+    </section>
+
+    <section class="grid-main">
+      <div class="panel">
+        <div class="row between">
+          <div class="row">
+            <label>K线周期</label>
+            <select id="intervalSelect" onchange="onIntervalChange()">
+              <option value="1h">1小时</option>
+              <option value="4h">4小时</option>
+              <option value="1d">日线</option>
+              <option value="15m">15分钟</option>
+            </select>
+            <label>默认显示</label>
+            <input id="visibleInput" type="number" value="220" min="60" max="2000" onchange="setVisibleCount()" />
+            <label>预载</label>
+            <input id="limitInput" type="number" value="900" min="100" max="5000" />
+            <button class="secondary" onclick="loadKlines(true)">读取数据库K线</button>
+            <button class="ghost" onclick="loadOlder()">加载更早</button>
+            <button class="ghost" onclick="resetView()">回到最新</button>
+          </div>
+          <label><input type="checkbox" id="overlayTrades" checked onchange="drawChart()" /> 显示交易点/计划线</label>
+          <label><input type="checkbox" id="showTrend" checked onchange="drawChart()" /> 显示趋势线</label>
+        </div>
+        <p class="muted">单笔复盘会锁定交易附近几天数据，切换 15m/1h 不会跳走。趋势线优先体现日线趋势：红=多头，绿=空头，灰=震荡；策略状态转换仍由日线 + 4h 合成后在 1h 收线确认。</p>
+        <canvas id="chart"></canvas>
+        <div id="tradeDetail" class="trade-detail"></div>
+      </div>
+
+      <div class="panel">
+        <h2>观察与预测</h2>
+        <div class="row">
+          <button onclick="refreshPrediction(true, false)">刷新当前预测</button>
+          <button class="secondary" onclick="toggleAutoPrediction()" id="autoBtn">开启定时观察</button>
+          <label>间隔秒</label>
+          <input id="autoSeconds" type="number" value="60" min="20" max="3600" />
+          <label><input type="checkbox" id="pushOnAuto" /> 触发时推送</label>
+          <button class="ghost" onclick="refreshPrediction(true, true)">同步并检查推送</button>
+        </div>
+        <div id="latestBox" class="plan-card" style="margin-top:12px;">选择币种后会默认展示K线；点击“刷新当前预测”后，这里显示策略计划。</div>
+        <div id="metricBox" class="stats"></div>
+      </div>
+    </section>
+
+    <section class="grid-two">
+      <div class="panel">
+        <h2>完整回测</h2>
+        <div class="row">
+          <button onclick="runBacktest()">运行完整回测</button>
+          <span id="backtestHint" class="note">回测结果会写入 MySQL，并填充下方交易复盘表。</span>
+        </div>
+        <div id="backtestStats" class="stats"></div>
+        <div id="backtestExplain" class="note" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="panel">
+        <h2>交易筛选</h2>
+        <div class="row">
+          <select id="sideFilter" onchange="renderTrades()">
+            <option value="">全部方向</option>
+            <option value="long">只看做多</option>
+            <option value="short">只看做空</option>
+          </select>
+          <label>最低评分</label>
+          <input id="scoreFilter" type="number" value="0" onchange="renderTrades()" />
+          <select id="pnlFilter" onchange="renderTrades()">
+            <option value="">全部盈亏</option>
+            <option value="win">盈利</option>
+            <option value="loss">亏损</option>
+          </select>
+          <input id="textFilter" placeholder="原因/备注搜索" oninput="renderTrades()" />
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tablebox">
+        <table>
+          <thead>
+            <tr>
+              <th>方向</th><th>预测/评分</th><th>入场时间</th><th>入场价</th><th>止损</th><th>TP1</th><th>TP2</th><th>出场时间</th><th>收益</th><th>R</th><th>原因</th>
+            </tr>
+          </thead>
+          <tbody id="tradeRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>通知配置</h2>
+      <div class="row">
+        <label><input type="checkbox" id="emailEnabled" /> 邮件</label>
+        <input id="smtpHost" placeholder="SMTP host" />
+        <input id="smtpPort" type="number" placeholder="端口" value="587" />
+        <input id="smtpUser" placeholder="邮箱用户名" />
+        <input id="smtpPass" type="password" placeholder="邮箱密码/授权码" />
+        <input id="emailTo" placeholder="收件人" />
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label><input type="checkbox" id="dingEnabled" /> 钉钉</label>
+        <input id="dingWebhook" style="min-width:420px;" placeholder="钉钉机器人 webhook" />
+        <button class="secondary" onclick="saveNotifications()">保存通知配置</button>
+        <button class="ghost" onclick="testNotification()">发送测试通知</button>
+      </div>
+      <p class="note">定时观察只在浏览器页面打开时运行；需要电脑开机后后台持续跑，可使用 `scheduler.py` 或 Windows 计划任务脚本。</p>
+    </section>
+  </main>
+
+  <script>
+    let symbols = [];
+    let candles = [];
+    let dailyTrendRows = [];
+    let dailyTrendSymbol = '';
+    let trades = [];
+    let metrics = null;
+    let backtestParams = null;
+    let latest = null;
+    let trendTransition = null;
+    let strategySymbol = '';
+    let predictionSymbol = '';
+    let visibleCount = 220;
+    let viewOffset = 0;
+    let loadingOlder = false;
+    let autoTimer = null;
+    let dragState = null;
+    let selectedTradeNo = null;
+    let chartTradeHits = [];
+
+    const fmtPct = v => `${(Number(v) * 100).toFixed(2)}%`;
+    const fmtMoney = v => Number.isFinite(Number(v)) ? `$${Number(v).toLocaleString(undefined, {maximumFractionDigits: 2})}` : '-';
+    const fmtTime = ms => ms ? new Date(Number(ms)).toLocaleString('zh-CN', {hour12:false}) : '-';
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: {'Content-Type': 'application/json'},
+        ...options,
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    function setStatus(text, cls = 'note') {
+      const el = document.getElementById('status');
+      el.className = cls;
+      el.textContent = text;
+    }
+
+    function currentSymbol() {
+      return document.getElementById('symbolSelect').value || 'BTCUSDT';
+    }
+
+    function currentInterval() {
+      return document.getElementById('intervalSelect').value;
+    }
+
+    function reviewModeActive() {
+      return !!selectedTradeNo && strategySymbol === currentSymbol();
+    }
+
+    function reviewWindowLimit(interval) {
+      return { '15m': 384, '1h': 192, '4h': 120, '1d': 90 }[interval] || 192;
+    }
+
+    function visibleDefaultForInterval(interval) {
+      return { '15m': 240, '1h': 168, '4h': 90, '1d': 70 }[interval] || 168;
+    }
+
+    function trendMeta(state, prefix = '') {
+      return {
+        state,
+        color: state === 'up' ? '#ef4444' : state === 'down' ? '#22c55e' : '#94a3b8',
+        label: state === 'up' ? `${prefix}多头` : state === 'down' ? `${prefix}空头` : `${prefix}震荡`
+      };
+    }
+
+    function smaValues(rows, period, key = 'close') {
+      const values = Array(rows.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < rows.length; i++) {
+        sum += Number(rows[i][key] || 0);
+        if (i >= period) sum -= Number(rows[i - period][key] || 0);
+        if (i >= period - 1) values[i] = sum / period;
+      }
+      return values;
+    }
+
+    function computeDailyTrendRows(rows) {
+      const enriched = (rows || []).map(row => ({...row}));
+      const ma20 = smaValues(enriched, 20);
+      const ma55 = smaValues(enriched, 55);
+      const ma60 = smaValues(enriched, 60);
+      const ma78 = smaValues(enriched, 78);
+      const ma120 = smaValues(enriched, 120);
+      enriched.forEach((row, i) => {
+        const hasDaily = [ma20[i], ma55[i], ma60[i], ma78[i], ma120[i]].every(v => v != null);
+        const ma20Rising = hasDaily && i >= 5 && ma20[i - 5] != null && ma20[i] > ma20[i - 5];
+        const ma20Falling = hasDaily && i >= 5 && ma20[i - 5] != null && ma20[i] < ma20[i - 5];
+        let state = 'range';
+        if (hasDaily && ma20[i] > ma60[i] && ma60[i] > ma120[i] && row.close > ma55[i] && row.close > ma78[i] && ma20Rising) state = 'up';
+        if (hasDaily && ma20[i] < ma60[i] && ma60[i] < ma120[i] && row.close < ma55[i] && row.close < ma78[i] && ma20Falling) state = 'down';
+        const meta = trendMeta(state, '日线');
+        row.daily_trend_state = meta.state;
+        row.daily_trend_color = meta.color;
+        row.daily_trend_label = meta.label;
+        row.trend_state = meta.state;
+        row.trend_color = meta.color;
+        row.trend_label = meta.label;
+      });
+      return enriched;
+    }
+
+    function dailyTrendAt(time) {
+      if (!dailyTrendRows.length || dailyTrendSymbol !== currentSymbol()) return null;
+      let lo = 0, hi = dailyTrendRows.length - 1, best = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const dailyClose = Number(dailyTrendRows[mid].close_time || dailyTrendRows[mid].time);
+        if (dailyClose <= time) { best = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+      return best >= 0 ? dailyTrendRows[best] : null;
+    }
+
+    function applyTrendState(rows) {
+      const enriched = (rows || []).map(row => ({...row}));
+      const ma20 = smaValues(enriched, 20);
+      const ma60 = smaValues(enriched, 60);
+      enriched.forEach((row, i) => {
+        const slope = i >= 5 && ma20[i] != null && ma20[i - 5] != null ? ma20[i] - ma20[i - 5] : 0;
+        let localState = 'range';
+        if (ma20[i] != null && ma60[i] != null && ma20[i] > ma60[i] && row.close > ma20[i] && slope > 0) localState = 'up';
+        if (ma20[i] != null && ma60[i] != null && ma20[i] < ma60[i] && row.close < ma20[i] && slope < 0) localState = 'down';
+        const localMeta = trendMeta(localState, '');
+        row.local_trend_state = localMeta.state;
+        row.local_trend_color = localMeta.color;
+        row.local_trend_label = localMeta.label;
+
+        const daily = dailyTrendAt(Number(row.close_time || row.time));
+        if (daily) {
+          row.daily_trend_state = daily.daily_trend_state;
+          row.daily_trend_color = daily.daily_trend_color;
+          row.daily_trend_label = daily.daily_trend_label;
+          row.trend_state = daily.daily_trend_state;
+          row.trend_color = daily.daily_trend_color;
+          row.trend_label = daily.daily_trend_label;
+        } else {
+          row.trend_state = localMeta.state;
+          row.trend_color = localMeta.color;
+          row.trend_label = localMeta.label;
+        }
+      });
+      return enriched;
+    }
+
+    function setCandles(rows) {
+      candles = applyTrendState(rows || []);
+    }
+
+    async function loadDailyTrend(symbol = currentSymbol()) {
+      try {
+        const data = await api(`/api/klines?symbol=${encodeURIComponent(symbol)}&interval=1d&limit=5000`);
+        dailyTrendRows = computeDailyTrendRows(data.klines);
+        dailyTrendSymbol = symbol;
+        if (candles.length && symbol === currentSymbol()) setCandles(candles);
+      } catch (err) {
+        dailyTrendRows = [];
+        dailyTrendSymbol = '';
+      }
+    }
+
+    async function onIntervalChange() {
+      if (reviewModeActive()) {
+        await focusTrade(selectedTradeNo, currentInterval());
+      } else {
+        await loadKlines(true);
+      }
+    }
+
+    async function loadSymbols(keepSymbol = '') {
+      const data = await api('/api/symbols');
+      symbols = data.symbols;
+      const sel = document.getElementById('symbolSelect');
+      const target = keepSymbol || sel.value || (symbols[0] && symbols[0].symbol) || 'BTCUSDT';
+      sel.innerHTML = symbols.map(s => `<option value="${s.symbol}">${s.symbol}</option>`).join('');
+      if ([...sel.options].some(o => o.value === target)) sel.value = target;
+    }
+
+    async function loadSymbolStatus() {
+      const symbol = currentSymbol();
+      const data = await api(`/api/symbol-status?symbol=${encodeURIComponent(symbol)}`);
+      renderDataStatus(data);
+    }
+
+    function renderDataStatus(data) {
+      const box = document.getElementById('dataStatus');
+      box.innerHTML = data.intervals.map(item => {
+        const ok = item.rows > 0;
+        return `<div class="status-card">
+          <div class="row between"><strong>${item.interval}</strong><span class="${ok ? 'ok' : 'error'}">${ok ? '已入库' : '无数据'}</span></div>
+          <div class="value">${Number(item.rows || 0).toLocaleString()}</div>
+          <div class="caption">首根：${fmtTime(item.first_open_time)}</div>
+          <div class="caption">最新：${fmtTime(item.last_open_time)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function onSymbolChange() {
+      clearStrategyView();
+      await loadSymbolStatus();
+      await loadDailyTrend();
+      await loadKlines(true);
+      setStatus(`${currentSymbol()} 已切换，默认只读取数据库K线`, 'ok');
+    }
+
+    async function addSymbol() {
+      const symbol = document.getElementById('newSymbol').value.trim().toUpperCase();
+      if (!symbol) return;
+      setStatus(`添加 ${symbol}...`);
+      await api('/api/symbols', {method: 'POST', body: {symbol}});
+      document.getElementById('newSymbol').value = '';
+      await loadSymbols(symbol);
+      clearStrategyView();
+      await loadSymbolStatus();
+      dailyTrendRows = [];
+      dailyTrendSymbol = '';
+      setCandles([]);
+      drawChart();
+      setStatus(`${symbol} 已添加；点击“同步数据库K线”后再回测/预测`, 'ok');
+    }
+
+    async function updateSymbol() {
+      const symbol = currentSymbol();
+      setStatus(`${symbol} 同步数据库中，首次同步新币种会较久...`);
+      const data = await api('/api/update', {method: 'POST', body: {symbol, intervals: ['15m','1h','4h','1d']}});
+      await loadSymbols(symbol);
+      await loadSymbolStatus();
+      await loadDailyTrend(symbol);
+      await loadKlines(true);
+      const summary = data.summaries.map(s => `${s.interval}+${s.downloaded_rows}`).join('，');
+      setStatus(`${symbol} 同步完成：${summary}`, 'ok');
+    }
+
+    function clearStrategyView() {
+      latest = null;
+      metrics = null;
+      backtestParams = null;
+      trendTransition = null;
+      trades = [];
+      strategySymbol = '';
+      predictionSymbol = '';
+      selectedTradeNo = null;
+      renderLatest();
+      renderMetrics();
+      renderTrades();
+      renderTradeDetail();
+    }
+
+    async function loadKlines(reset = false) {
+      const symbol = currentSymbol();
+      const interval = currentInterval();
+      const limit = Number(document.getElementById('limitInput').value || 900);
+      if (reset) viewOffset = 0;
+      setStatus(`读取 ${symbol} ${interval} 数据库K线...`);
+      const data = await api(`/api/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`);
+      setCandles(data.klines);
+      setStatus(`已读取 ${candles.length} 根 ${interval} K线`, 'ok');
+      drawChart();
+    }
+
+    async function loadOlder() {
+      if (!candles.length || loadingOlder) return;
+      loadingOlder = true;
+      const symbol = currentSymbol();
+      const interval = currentInterval();
+      const before = candles[0].time;
+      try {
+        const data = await api(`/api/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=700&before=${before}`);
+        const existing = new Set(candles.map(c => c.time));
+        const older = data.klines.filter(c => !existing.has(c.time));
+        setCandles(older.concat(candles));
+        setStatus(older.length ? `已加载更早 ${older.length} 根 ${interval} K线` : '没有更早K线了', older.length ? 'ok' : 'note');
+        drawChart();
+      } finally {
+        loadingOlder = false;
+      }
+    }
+
+    function setVisibleCount() {
+      visibleCount = clamp(Number(document.getElementById('visibleInput').value || 220), 60, 2000);
+      document.getElementById('visibleInput').value = visibleCount;
+      if (!reviewModeActive() && visibleCount > candles.length * 0.75) loadOlder();
+      drawChart();
+    }
+
+    function resetView() {
+      viewOffset = 0;
+      drawChart();
+    }
+
+    function visibleWindow() {
+      const count = Math.min(visibleCount, candles.length);
+      const maxOffset = Math.max(0, candles.length - count);
+      viewOffset = clamp(viewOffset, 0, maxOffset);
+      const end = candles.length - viewOffset;
+      const start = Math.max(0, end - count);
+      return {start, end, items: candles.slice(start, end)};
+    }
+
+    async function runBacktest() {
+      const symbol = currentSymbol();
+      setStatus(`${symbol} 完整回测运行中...`);
+      const data = await api('/api/backtest', {method: 'POST', body: {symbol}});
+      metrics = data.metrics;
+      backtestParams = data.params || null;
+      latest = data.latest;
+      trendTransition = data.trend_transition || null;
+      trades = data.trades.map((trade, index) => ({...trade, trade_no: index + 1}));
+      strategySymbol = symbol;
+      predictionSymbol = symbol;
+      selectedTradeNo = trades.length ? trades[trades.length - 1].trade_no : null;
+      document.getElementById('intervalSelect').value = '1h';
+      document.getElementById('limitInput').value = Math.max(Number(document.getElementById('limitInput').value || 900), 1600);
+      await loadDailyTrend(symbol);
+      renderLatest();
+      renderMetrics();
+      renderTrades();
+      renderTradeDetail();
+      if (selectedTradeNo) {
+        await focusTrade(selectedTradeNo);
+      } else {
+        await loadKlines(true);
+      }
+      setStatus(`${symbol} 回测完成，已切到1h并定位最近一笔交易，run #${data.run_id}`, 'ok');
+    }
+
+    async function refreshPrediction(updateFirst = false, push = false) {
+      const symbol = currentSymbol();
+      setStatus(`${symbol} ${updateFirst ? '同步并' : ''}刷新当前预测...`);
+      const quiet = push && isQuietHours();
+      const endpoint = push && !quiet ? '/api/check-alert' : '/api/predict';
+      const intervals = ['15m','1h','4h','1d'];
+      const body = push ? {symbol, update_first: updateFirst, intervals} : {symbol, update_first: updateFirst, intervals};
+      const data = await api(endpoint, {method: 'POST', body});
+      latest = data.latest;
+      trendTransition = data.trend_transition || null;
+      predictionSymbol = symbol;
+      const alertPayload = quiet ? {sent: false, reason: '夜间静默 23:00-07:00，只同步数据不推送'} : data.alert;
+      const trendAlertPayload = quiet ? {sent: false, reason: '夜间静默 23:00-07:00，只同步数据不推送'} : data.trend_alert;
+      renderLatest(alertPayload, trendAlertPayload);
+      drawChart();
+      let finalStatus = `${symbol} 当前预测已刷新`;
+      let finalClass = 'ok';
+      if (push) {
+        const signalStatus = data.alert && data.alert.sent ? `信号已推送: ${data.alert.channels.join(', ')}` : `信号未推送: ${(data.alert && data.alert.reason) || '无信号'}`;
+        const trendStatus = data.trend_alert && data.trend_alert.sent ? `趋势转换已推送: ${data.trend_alert.channels.join(', ')}` : `趋势未推送: ${(data.trend_alert && data.trend_alert.reason) || '无转换'}`;
+        finalStatus = quiet ? `夜间静默：${symbol} 已同步和预测，未推送` : `${signalStatus}；${trendStatus}`;
+        finalClass = quiet ? 'note' : ((data.alert && data.alert.sent) || (data.trend_alert && data.trend_alert.sent) ? 'ok' : 'note');
+      }
+      if (updateFirst) {
+        await loadSymbolStatus();
+        await loadDailyTrend(symbol);
+        if (reviewModeActive()) {
+          await focusTrade(selectedTradeNo, currentInterval());
+        } else {
+          await loadKlines(true);
+        }
+        finalStatus += '，K线已同步';
+      }
+      setStatus(finalStatus, finalClass);
+    }
+
+    function isQuietHours() {
+      const hour = new Date().getHours();
+      return hour >= 23 || hour < 7;
+    }
+
+    function stopAutoPrediction(message = '定时观察已关闭') {
+      if (autoTimer) clearInterval(autoTimer);
+      autoTimer = null;
+      document.getElementById('autoBtn').textContent = '开启定时观察';
+      setStatus(message, 'note');
+    }
+
+    function startAutoPrediction(seconds = 3600, push = true, message = '') {
+      if (autoTimer) clearInterval(autoTimer);
+      seconds = clamp(Number(seconds || 3600), 20, 3600);
+      document.getElementById('autoSeconds').value = seconds;
+      document.getElementById('pushOnAuto').checked = !!push;
+      document.getElementById('autoBtn').textContent = '关闭定时观察';
+      const tick = () => refreshPrediction(true, push).catch(err => setStatus(err.message, 'error'));
+      tick();
+      autoTimer = setInterval(tick, seconds * 1000);
+      setStatus(message || `定时观察已开启：每 ${seconds} 秒同步并${push ? '检查推送' : '预测'}`, 'ok');
+    }
+
+    function toggleAutoPrediction() {
+      if (autoTimer) {
+        stopAutoPrediction();
+        return;
+      }
+      const seconds = clamp(Number(document.getElementById('autoSeconds').value || 60), 20, 3600);
+      startAutoPrediction(seconds, document.getElementById('pushOnAuto').checked);
+    }
+
+    function syncDingAutoState() {
+      const dingOn = document.getElementById('dingEnabled').checked;
+      if (dingOn) {
+        document.getElementById('pushOnAuto').checked = true;
+        startAutoPrediction(3600, true, '钉钉已勾选：自动开启每小时同步和推送检查');
+      } else if (autoTimer && document.getElementById('pushOnAuto').checked) {
+        stopAutoPrediction('钉钉已取消：自动推送已关闭');
+      }
+    }
+
+    function renderLatest(alert = null, trendAlert = null) {
+      const box = document.getElementById('latestBox');
+      if (!latest) {
+        box.innerHTML = '选择币种后会默认展示K线；点击“刷新当前预测”后，这里显示策略计划。';
+        return;
+      }
+      const pred = latest.prediction || '观望';
+      const cls = pred === '看多' ? 'long' : pred === '看空' ? 'short' : 'range';
+      const sideText = pred === '看多' ? '做多/买入' : pred === '看空' ? '做空/卖出等待' : '空仓观察';
+      const entry = Number(latest.entry_reference);
+      const stop = Number(latest.stop);
+      const tp1 = Number(latest.tp1);
+      const tp2 = Number(latest.tp2);
+      const risk = Math.abs(entry - stop);
+      const rr1 = Number(latest.rr1 || (risk ? Math.abs(tp1 - entry) / risk : 0));
+      const rr2 = Number(latest.rr2 || (risk ? Math.abs(tp2 - entry) / risk : 0));
+      const signalTime = latest.time || latest.signal_time || null;
+      const statusCls = latest.actionable ? 'ok' : (latest.plan_status && latest.plan_status.includes('错过') ? 'range' : 'note');
+      const transitionCls = trendTransition && trendTransition.to_state === 'up' ? 'long' : trendTransition && trendTransition.to_state === 'down' ? 'short' : 'note';
+      const transitionText = trendTransition
+        ? `${trendTransition.from_label || trendTransition.from_state || '-'} → ${trendTransition.to_label || trendTransition.to_state || '-'}`
+        : '暂无趋势转换数据';
+      box.innerHTML = `
+        <div class="plan-title ${cls}">${latest.label || '观察'} / ${pred}</div>
+        <div class="note">当前币种：${predictionSymbol || currentSymbol()}，策略动作：<strong>${sideText}</strong>，评分：${Number(latest.score || 0).toFixed(0)}，震荡分：${Number(latest.range_score || 0).toFixed(0)}</div>
+        <div class="note">信号K线：${fmtTime(signalTime)}，日线趋势：${latest.daily_trend || '-'}</div>
+        <div class="${transitionCls}" style="margin-top:6px;">趋势转换：<strong>${transitionText}</strong>${trendTransition && trendTransition.changed ? '，已确认从震荡切换' : '，当前未触发转换推送'}</div>
+        <div class="note">转换口径：${(trendTransition && trendTransition.basis) || '日线方向 + 4h准备状态，1h收线确认。'}</div>
+        <div class="${statusCls}" style="margin-top:8px;">计划状态：<strong>${latest.plan_status || '观察'}</strong>。${latest.plan_note || ''}</div>
+        <div class="plan-lines">
+          <div class="plan-card"><div class="caption">最新价 / 开仓区</div><div class="value">${fmtMoney(latest.current_price)} / ${fmtMoney(latest.entry_zone_low)}-${fmtMoney(latest.entry_zone_high)}</div></div>
+          <div class="plan-card"><div class="caption">计划开仓 / 止损</div><div class="value">${fmtMoney(entry)} / <span class="short">${fmtMoney(stop)}</span></div></div>
+          <div class="plan-card"><div class="caption">TP1 / 动态盈亏比</div><div class="value">${fmtMoney(tp1)} / 1:${rr1.toFixed(2)}</div><div class="caption">${latest.tp1_basis || '近端结构目标'}</div></div>
+          <div class="plan-card"><div class="caption">TP2 / 动态盈亏比</div><div class="value">${fmtMoney(tp2)} / 1:${rr2.toFixed(2)}</div><div class="caption">${latest.tp2_basis || '趋势波段目标'}</div></div>
+        </div>
+        ${alert ? `<div class="splitline"></div><div class="${alert.sent ? 'ok' : 'note'}">推送状态：${alert.sent ? alert.channels.join(', ') : alert.reason}</div>` : ''}
+        ${trendAlert ? `<div class="${trendAlert.sent ? 'ok' : 'note'}">趋势推送：${trendAlert.sent ? trendAlert.channels.join(', ') : trendAlert.reason}</div>` : ''}
+      `;
+    }
+
+    function renderMetrics() {
+      const target = document.getElementById('backtestStats');
+      const mini = document.getElementById('metricBox');
+      const explain = document.getElementById('backtestExplain');
+      if (!metrics) {
+        target.innerHTML = '';
+        mini.innerHTML = '';
+        if (explain) explain.innerHTML = '';
+        return;
+      }
+      const items = [
+        ['总收益', fmtPct(metrics.total_return), metrics.total_return >= 0 ? 'long' : 'short'],
+        ['最大回撤', fmtPct(metrics.max_drawdown), 'short'],
+        ['交易数', metrics.trade_count, ''],
+        ['多/空', `${metrics.long_count}/${metrics.short_count}`, ''],
+        ['胜率', fmtPct(metrics.win_rate), ''],
+        ['利润因子', Number(metrics.profit_factor).toFixed(2), ''],
+        ['现货持有', fmtPct(metrics.buy_hold_return), 'long'],
+        ['现货回撤', fmtPct(metrics.buy_hold_max_drawdown), 'short']
+      ];
+      const html = items.map(([label, value, cls]) => `<div class="stat"><div class="value ${cls}">${value}</div><div class="caption">${label}</div></div>`).join('');
+      target.innerHTML = html;
+      mini.innerHTML = items.slice(0, 4).map(([label, value, cls]) => `<div class="stat"><div class="value ${cls}">${value}</div><div class="caption">${label}</div></div>`).join('');
+      document.getElementById('backtestHint').textContent = `当前回测币种：${strategySymbol}`;
+      const p = backtestParams || {};
+      const initial = Number(p.initial_cash || metrics.start_equity || 100000);
+      const risk = Number(p.risk_per_trade || 0.02);
+      const cap = Number(p.max_notional_multiple || 1);
+      const fee = Number(p.fee_rate || 0.0004);
+      const slip = Number(p.slippage_rate || 0.0002);
+      if (explain) {
+        explain.innerHTML = `<strong>资金模型：</strong>初始资金 ${fmtMoney(initial)}；每笔按当前权益的 ${(risk * 100).toFixed(2)}% 作为最大止损风险来反推仓位，同时名义仓位最多 ${cap.toFixed(2)} 倍权益，所以不是每笔固定金额，也不是无条件全仓。单笔“亏损/收益百分比”=该笔净盈亏 / 入场名义金额；“总收益”=最终权益 / 初始资金 - 1，已计入手续费 ${(fee * 100).toFixed(3)}% 与滑点 ${(slip * 100).toFixed(3)}%。`;
+      }
+    }
+
+    function filteredTrades() {
+      const side = document.getElementById('sideFilter').value;
+      const minScore = Number(document.getElementById('scoreFilter').value || 0);
+      const pnl = document.getElementById('pnlFilter').value;
+      const text = document.getElementById('textFilter').value.trim().toLowerCase();
+      return trades.filter(t => {
+        if (side && t.side !== side) return false;
+        if (t.score < minScore) return false;
+        if (pnl === 'win' && t.pnl_cash <= 0) return false;
+        if (pnl === 'loss' && t.pnl_cash > 0) return false;
+        if (text && !(t.reason + t.setup).toLowerCase().includes(text)) return false;
+        return true;
+      });
+    }
+
+    function renderTrades() {
+      const rows = filteredTrades();
+      document.getElementById('tradeRows').innerHTML = rows.map(t => {
+        const sideText = t.side === 'long' ? '做多' : '做空';
+        const cls = t.side === 'long' ? 'long' : 'short';
+        const pnlCls = t.pnl_cash >= 0 ? 'long' : 'short';
+        const selected = t.trade_no === selectedTradeNo ? 'selected' : '';
+        return `<tr class="${selected}" onclick="focusTrade(${t.trade_no})">
+          <td class="${cls}">#${t.trade_no} ${sideText}</td>
+          <td>${t.prediction} / ${Number(t.score).toFixed(0)}</td>
+          <td>${t.entry_time_text}</td>
+          <td>${fmtMoney(t.entry_price)}</td>
+          <td>${fmtMoney(t.stop)}</td>
+          <td>${fmtMoney(t.tp1)}</td>
+          <td>${fmtMoney(t.tp2)}</td>
+          <td>${t.exit_time_text}</td>
+          <td class="${pnlCls}">${fmtPct(t.pnl_pct)}</td>
+          <td>${Number(t.r).toFixed(2)}</td>
+          <td>${t.reason}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function selectedTrade() {
+      return trades.find(t => t.trade_no === selectedTradeNo) || null;
+    }
+
+    function tradeResultText(t) {
+      if (!t) return '-';
+      const result = t.pnl_cash >= 0 ? '盈利' : '亏损';
+      return `${result} ${fmtPct(t.pnl_pct)} / ${Number(t.r).toFixed(2)}R`;
+    }
+
+    function renderTradeDetail() {
+      const box = document.getElementById('tradeDetail');
+      const t = selectedTrade();
+      if (!box) return;
+      if (!t) {
+        box.innerHTML = `<div class="plan-card"><div class="caption">交易复盘</div><div class="note">运行完整回测后，点击表格某一笔交易，图表会自动跳到这笔交易附近。</div></div>`;
+        return;
+      }
+      const sideClass = t.side === 'long' ? 'long' : 'short';
+      const pnlClass = t.pnl_cash >= 0 ? 'long' : 'short';
+      box.innerHTML = `
+        <div class="plan-card"><div class="caption">当前复盘</div><div class="value ${sideClass}">#${t.trade_no} ${t.side === 'long' ? 'B 做多' : 'S 做空'}</div><div class="caption">${t.entry_time_text} -> ${t.exit_time_text}</div></div>
+        <div class="plan-card"><div class="caption">入场 / 出场</div><div class="value">${fmtMoney(t.entry_price)} / ${fmtMoney(t.exit_price)}</div><div class="caption">${t.reason}</div></div>
+        <div class="plan-card"><div class="caption">止损 / TP1 / TP2</div><div class="value">${fmtMoney(t.stop)} / ${fmtMoney(t.tp1)} / ${fmtMoney(t.tp2)}</div></div>
+        <div class="plan-card"><div class="caption">结果</div><div class="value ${pnlClass}">${tradeResultText(t)}</div><div class="caption">评分 ${Number(t.score).toFixed(0)}，震荡分 ${Number(t.range_score).toFixed(0)}</div></div>
+      `;
+    }
+
+    async function focusTrade(tradeNo, interval = currentInterval()) {
+      const t = trades.find(item => item.trade_no === tradeNo);
+      if (!t) return;
+      selectedTradeNo = tradeNo;
+      strategySymbol = currentSymbol();
+      document.getElementById('intervalSelect').value = interval;
+      const limit = reviewWindowLimit(interval);
+      const data = await api(`/api/klines-window?symbol=${encodeURIComponent(currentSymbol())}&interval=${interval}&center=${t.entry_time}&limit=${limit}`);
+      setCandles(data.klines);
+      const defaultVisible = visibleDefaultForInterval(interval);
+      visibleCount = clamp(Number(document.getElementById('visibleInput').value || defaultVisible), 60, Math.max(60, candles.length));
+      if (!Number(document.getElementById('visibleInput').value)) visibleCount = defaultVisible;
+      visibleCount = Math.min(visibleCount, candles.length || defaultVisible);
+      document.getElementById('visibleInput').value = visibleCount;
+      viewOffset = Math.max(0, Math.floor((candles.length - visibleCount) / 2));
+      renderTrades();
+      renderTradeDetail();
+      drawChart();
+      setStatus(`已定位到 #${tradeNo}：${interval} 复盘窗口，${t.side === 'long' ? 'B 做多' : 'S 做空'}，${tradeResultText(t)}`, t.pnl_cash >= 0 ? 'ok' : 'note');
+    }
+
+    function resizeCanvas(canvas) {
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      canvas._w = rect.width;
+      canvas._h = rect.height;
+      ctx.canvas._cssWidth = rect.width;
+      return ctx;
+    }
+
+    function drawPlanLine(ctx, y, x1, x2, color, label) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(label, x2 + 6, y + 4);
+      ctx.restore();
+    }
+
+    function drawBadge(ctx, text, x, y, bg, fg = '#f8fafc', align = 'center') {
+      ctx.save();
+      ctx.font = '11px sans-serif';
+      const padX = 6;
+      const width = ctx.measureText(text).width + padX * 2;
+      const height = 18;
+      let left = align === 'left' ? x : align === 'right' ? x - width : x - width / 2;
+      left = clamp(left, 4, ctx.canvas._cssWidth ? ctx.canvas._cssWidth - width - 4 : left);
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = 'rgba(226,232,240,.65)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(left, y - height / 2, width, height, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, left + padX, y);
+      ctx.restore();
+      return {x: left, y: y - height / 2, w: width, h: height};
+    }
+
+    function drawPriceTag(ctx, text, x, y, color) {
+      return drawBadge(ctx, text, x, y, color, '#08111f', 'left');
+    }
+
+    function latestPlanVisible(items) {
+      if (!latest || predictionSymbol !== currentSymbol() || reviewModeActive() || !items.length) return false;
+      const signalTime = Number(latest.time || latest.signal_time || 0);
+      if (!signalTime) return false;
+      return signalTime >= items[0].time && signalTime <= items[items.length - 1].close_time;
+    }
+
+    function visibleTradesForWindow(items) {
+      if (!items.length || strategySymbol !== currentSymbol()) return [];
+      const first = items[0].time;
+      const last = items[items.length - 1].close_time;
+      return trades.filter(t => t.exit_time >= first && t.entry_time <= last);
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById('chart');
+      const ctx = resizeCanvas(canvas);
+      const W = canvas._w, H = canvas._h;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0a1322';
+      ctx.fillRect(0, 0, W, H);
+      if (!candles.length) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('暂无K线数据，先同步数据库。', 24, 36);
+        return;
+      }
+
+      const {start, end, items} = visibleWindow();
+      const pad = {l: 72, r: 116, t: 20, b: 38};
+      let minP = Infinity, maxP = -Infinity;
+      items.forEach(c => { minP = Math.min(minP, c.low); maxP = Math.max(maxP, c.high); });
+      if (document.getElementById('overlayTrades').checked && strategySymbol === currentSymbol()) {
+        const scaleTrades = reviewModeActive() ? [selectedTrade()].filter(Boolean) : visibleTradesForWindow(items);
+        scaleTrades.forEach(t => {
+          minP = Math.min(minP, t.entry_price, t.stop, t.tp1, t.tp2, t.exit_price);
+          maxP = Math.max(maxP, t.entry_price, t.stop, t.tp1, t.tp2, t.exit_price);
+        });
+      }
+      const showLatestPlan = document.getElementById('overlayTrades').checked && latestPlanVisible(items);
+      if (showLatestPlan) {
+        [latest.entry_reference, latest.stop, latest.tp1, latest.tp2].forEach(p => {
+          minP = Math.min(minP, Number(p));
+          maxP = Math.max(maxP, Number(p));
+        });
+      }
+      const extra = (maxP - minP || 1) * .06;
+      minP -= extra; maxP += extra;
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+      const x = i => pad.l + (i + .5) * plotW / items.length;
+      const y = p => pad.t + (1 - (p - minP) / (maxP - minP)) * plotH;
+
+      ctx.strokeStyle = '#223247';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 6; i++) {
+        const p = maxP - (maxP - minP) * i / 6;
+        const yy = y(p);
+        ctx.beginPath();
+        ctx.moveTo(pad.l, yy);
+        ctx.lineTo(W - pad.r, yy);
+        ctx.stroke();
+        ctx.fillText(`$${Math.round(p).toLocaleString()}`, W - 8, yy + 4);
+      }
+
+      const bodyW = Math.max(1, Math.min(12, plotW / items.length * .68));
+      items.forEach((c, i) => {
+        const up = c.close >= c.open;
+        const color = up ? '#22c55e' : '#ef4444';
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x(i), y(c.high));
+        ctx.lineTo(x(i), y(c.low));
+        ctx.stroke();
+        const y1 = y(c.open), y2 = y(c.close);
+        ctx.fillRect(x(i) - bodyW / 2, Math.min(y1, y2), bodyW, Math.max(1, Math.abs(y1 - y2)));
+      });
+
+      if (document.getElementById('showTrend').checked && items.length > 1) {
+        ctx.save();
+        ctx.lineWidth = 2.4;
+        for (let i = 1; i < items.length; i++) {
+          ctx.strokeStyle = items[i].trend_color || '#94a3b8';
+          ctx.beginPath();
+          ctx.moveTo(x(i - 1), y(items[i - 1].close));
+          ctx.lineTo(x(i), y(items[i].close));
+          ctx.stroke();
+          if (items[i].trend_state !== items[i - 1].trend_state && i > 5) {
+            const label = `${items[i - 1].trend_label || '震荡'}→${items[i].trend_label || '震荡'}`;
+            drawBadge(ctx, label, x(i), y(items[i].close) - 18, items[i].trend_color || '#94a3b8', '#08111f');
+          }
+        }
+        ctx.restore();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      const step = Math.max(1, Math.floor(items.length / 8));
+      for (let i = 0; i < items.length; i += step) ctx.fillText(items[i].date.slice(5, 16), x(i), H - 13);
+
+      chartTradeHits = [];
+      if (document.getElementById('overlayTrades').checked && trades.length && strategySymbol === currentSymbol()) {
+        const visibleTrades = visibleTradesForWindow(items);
+        const idxAt = time => {
+          let lo = 0, hi = items.length - 1, best = 0;
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            if (items[mid].time <= time) { best = mid; lo = mid + 1; } else hi = mid - 1;
+          }
+          return best;
+        };
+        visibleTrades.forEach(t => {
+          const selected = t.trade_no === selectedTradeNo;
+          const a = idxAt(t.entry_time), b = idxAt(t.exit_time);
+          const xa = x(a), xb = x(b);
+          const entryY = y(t.entry_price);
+          const exitY = y(t.exit_price);
+          const resultColor = t.pnl_cash >= 0 ? '#16a34a' : '#dc2626';
+          const sideColor = t.side === 'long' ? '#ef4444' : '#22c55e';
+          const labelOffset = t.side === 'long' ? -18 : 18;
+          ctx.save();
+          ctx.globalAlpha = selected ? 1 : 0.55;
+          [['stop', '#f59e0b', [6,4]], ['tp1', '#38bdf8', [3,4]], ['tp2', '#38bdf8', [3,4]]].forEach(([key, color, dash]) => {
+            ctx.strokeStyle = color;
+            ctx.setLineDash(dash);
+            ctx.lineWidth = selected ? 2 : 1;
+            ctx.beginPath();
+            ctx.moveTo(xa, y(t[key]));
+            ctx.lineTo(xb, y(t[key]));
+            ctx.stroke();
+            if (selected) drawPriceTag(ctx, `${key.toUpperCase()} ${fmtMoney(t[key])}`, xb + 6, y(t[key]), color);
+          });
+          ctx.setLineDash([]);
+          ctx.strokeStyle = selected ? '#f8fafc' : 'rgba(226,232,240,.35)';
+          ctx.lineWidth = selected ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(xa, entryY);
+          ctx.lineTo(xb, exitY);
+          ctx.stroke();
+          ctx.fillStyle = sideColor;
+          ctx.beginPath(); ctx.arc(xa, entryY, selected ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath(); ctx.arc(xb, exitY, selected ? 6 : 4, 0, Math.PI * 2); ctx.fill();
+          const entryLabel = `${t.side === 'long' ? 'B' : 'S'}#${t.trade_no} ${fmtMoney(t.entry_price)}`;
+          const exitLabel = `${t.pnl_cash >= 0 ? 'WIN' : 'LOSS'} ${Number(t.r).toFixed(2)}R ${fmtMoney(t.exit_price)}`;
+          if (selected || visibleTrades.length <= 45) {
+            const hit = drawBadge(ctx, entryLabel, xa, entryY + labelOffset, sideColor, '#08111f');
+            drawBadge(ctx, exitLabel, xb, exitY - labelOffset, resultColor, '#f8fafc');
+            chartTradeHits.push({tradeNo: t.trade_no, x: hit.x, y: hit.y, w: hit.w, h: hit.h});
+          } else {
+            chartTradeHits.push({tradeNo: t.trade_no, x: xa - 8, y: entryY - 8, w: 16, h: 16});
+          }
+          ctx.restore();
+        });
+      }
+
+      if (showLatestPlan) {
+        const x1 = pad.l + plotW * .58;
+        const x2 = W - pad.r - 10;
+        drawPlanLine(ctx, y(Number(latest.entry_reference)), x1, x2, '#e2e8f0', '开仓');
+        drawPlanLine(ctx, y(Number(latest.stop)), x1, x2, '#f59e0b', '止损');
+        drawPlanLine(ctx, y(Number(latest.tp1)), x1, x2, '#38bdf8', 'TP1');
+        drawPlanLine(ctx, y(Number(latest.tp2)), x1, x2, '#22d3ee', 'TP2');
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8';
+      const modeText = reviewModeActive() ? `复盘窗口 ${currentInterval()}` : `显示 ${start + 1}-${end}`;
+      ctx.fillText(`${modeText} / 已载 ${candles.length}，视野 ${visibleCount} 根`, pad.l, 14);
+      if (!reviewModeActive() && start < 30 && candles.length >= visibleCount && !loadingOlder) loadOlder();
+    }
+
+    function setupChartInteractions() {
+      const canvas = document.getElementById('chart');
+      canvas.addEventListener('mousedown', ev => {
+        dragState = {x: ev.clientX, acc: 0};
+        canvas.classList.add('dragging');
+      });
+      window.addEventListener('mouseup', () => {
+        dragState = null;
+        canvas.classList.remove('dragging');
+      });
+      window.addEventListener('mousemove', ev => {
+        if (!dragState || !candles.length) return;
+        const rect = canvas.getBoundingClientRect();
+        const candleWidth = Math.max(2, rect.width / visibleCount);
+        const dx = ev.clientX - dragState.x;
+        dragState.x = ev.clientX;
+        dragState.acc += dx;
+        const steps = Math.trunc(dragState.acc / candleWidth);
+        if (steps) {
+          const count = Math.min(visibleCount, candles.length);
+          viewOffset = clamp(viewOffset + steps, 0, Math.max(0, candles.length - count));
+          dragState.acc -= steps * candleWidth;
+          drawChart();
+        }
+      });
+      canvas.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        const factor = ev.deltaY > 0 ? 1.16 : .86;
+        visibleCount = clamp(Math.round(visibleCount * factor), 60, 2000);
+        document.getElementById('visibleInput').value = visibleCount;
+        if (!reviewModeActive() && visibleCount > candles.length * .72) loadOlder();
+        drawChart();
+      }, {passive: false});
+      canvas.addEventListener('click', ev => {
+        const rect = canvas.getBoundingClientRect();
+        const x = ev.clientX - rect.left;
+        const y = ev.clientY - rect.top;
+        const hit = chartTradeHits.find(item => x >= item.x && x <= item.x + item.w && y >= item.y && y <= item.y + item.h);
+        if (hit) {
+          selectedTradeNo = hit.tradeNo;
+          renderTrades();
+          renderTradeDetail();
+          drawChart();
+        }
+      });
+    }
+
+    async function saveNotifications() {
+      const config = {
+        email: {
+          enabled: document.getElementById('emailEnabled').checked,
+          smtp_host: document.getElementById('smtpHost').value,
+          smtp_port: Number(document.getElementById('smtpPort').value || 587),
+          username: document.getElementById('smtpUser').value,
+          password: document.getElementById('smtpPass').value,
+          from: document.getElementById('smtpUser').value,
+          to: document.getElementById('emailTo').value,
+          starttls: true
+        },
+        dingtalk: {
+          enabled: document.getElementById('dingEnabled').checked,
+          webhook: document.getElementById('dingWebhook').value
+        }
+      };
+      await api('/api/notifications', {method: 'POST', body: config});
+      setStatus('通知配置已保存', 'ok');
+    }
+
+    async function testNotification() {
+      await saveNotifications();
+      const data = await api('/api/test-notification', {method: 'POST', body: {symbol: currentSymbol()}});
+      const result = data.result;
+      if (result.sent) {
+        setStatus(`测试通知已发送: ${result.channels.join(', ')}`, 'ok');
+      } else {
+        const detail = Object.values(result.errors || {}).join('；') || '未发送';
+        setStatus(`测试通知失败: ${detail}`, 'error');
+      }
+    }
+
+    async function loadNotifications() {
+      const data = await api('/api/notifications');
+      const cfg = data.config || {};
+      const email = cfg.email || {};
+      const ding = cfg.dingtalk || {};
+      document.getElementById('emailEnabled').checked = !!email.enabled;
+      document.getElementById('smtpHost').value = email.smtp_host || '';
+      document.getElementById('smtpPort').value = email.smtp_port || 587;
+      document.getElementById('smtpUser').value = email.username || '';
+      document.getElementById('emailTo').value = email.to || '';
+      document.getElementById('dingEnabled').checked = !!ding.enabled;
+      document.getElementById('dingWebhook').value = ding.webhook || '';
+    }
+
+    window.addEventListener('resize', drawChart);
+    (async function init() {
+      try {
+        setupChartInteractions();
+        document.getElementById('dingEnabled').addEventListener('change', syncDingAutoState);
+        await loadSymbols();
+        await loadNotifications();
+        await loadSymbolStatus();
+        await loadDailyTrend();
+        await loadKlines(true);
+        renderLatest();
+        setStatus('平台已就绪，默认展示数据库K线', 'ok');
+        if (document.getElementById('dingEnabled').checked) syncDingAutoState();
+      } catch (err) {
+        setStatus(err.message, 'error');
+      }
+    })();
+  </script>
+</body>
+</html>

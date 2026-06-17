@@ -61,22 +61,21 @@ def parse_args() -> argparse.Namespace:
 
 
 def read_candles(path: Path) -> list[dict]:
-    rows: list[dict] = []
+    rows_by_time: dict[int, dict] = {}
     with path.open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         for row in reader:
-            rows.append(
-                {
-                    "open_time": int(row["open_time_ms"]),
-                    "close_time": int(row["close_time_ms"]),
-                    "open": float(row["open"]),
-                    "high": float(row["high"]),
-                    "low": float(row["low"]),
-                    "close": float(row["close"]),
-                    "volume": float(row["volume"]),
-                }
-            )
-    return rows
+            open_time = int(row["open_time_ms"])
+            rows_by_time[open_time] = {
+                "open_time": open_time,
+                "close_time": int(row["close_time_ms"]),
+                "open": float(row["open"]),
+                "high": float(row["high"]),
+                "low": float(row["low"]),
+                "close": float(row["close"]),
+                "volume": float(row["volume"]),
+            }
+    return [rows_by_time[key] for key in sorted(rows_by_time)]
 
 
 def iso(ms: int) -> str:

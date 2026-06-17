@@ -194,9 +194,16 @@ def detect_trend_transition(result: dict) -> dict:
     last = rows[-1]
     from_state = prev.get("trend_state") or "range"
     to_state = last.get("trend_state") or "range"
-    changed = from_state == "range" and to_state in ("up", "down")
+    changed = to_state in ("up", "down") and from_state != to_state
+    if from_state == "range":
+        change_kind = "range_breakout"
+    elif {from_state, to_state} == {"up", "down"}:
+        change_kind = "reversal"
+    else:
+        change_kind = "none"
     return {
         "changed": changed,
+        "change_kind": change_kind,
         "time": last.get("close_time"),
         "time_text": strategy_v3.iso(last.get("close_time")) if last.get("close_time") else "-",
         "from_state": from_state,

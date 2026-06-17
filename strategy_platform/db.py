@@ -385,6 +385,7 @@ def format_kline_rows(rows: list[dict]) -> list[dict]:
 
 def read_klines(symbol: str, interval: str, limit: int = 1000, before: int | None = None) -> list[dict]:
     limit = max(1, min(int(limit), 5000))
+    now_ms = int(datetime.now(tz=UTC).timestamp() * 1000)
     with connect() as conn, conn.cursor() as cur:
         if before:
             cur.execute(
@@ -392,11 +393,11 @@ def read_klines(symbol: str, interval: str, limit: int = 1000, before: int | Non
                 SELECT open_time_ms, close_time_ms, open_price, high_price, low_price,
                        close_price, volume
                 FROM klines
-                WHERE symbol=%s AND interval_name=%s AND open_time_ms < %s
+                WHERE symbol=%s AND interval_name=%s AND open_time_ms < %s AND close_time_ms <= %s
                 ORDER BY open_time_ms DESC
                 LIMIT %s
                 """,
-                (symbol.upper(), interval, int(before), limit),
+                (symbol.upper(), interval, int(before), now_ms, limit),
             )
         else:
             cur.execute(
@@ -404,11 +405,11 @@ def read_klines(symbol: str, interval: str, limit: int = 1000, before: int | Non
                 SELECT open_time_ms, close_time_ms, open_price, high_price, low_price,
                        close_price, volume
                 FROM klines
-                WHERE symbol=%s AND interval_name=%s
+                WHERE symbol=%s AND interval_name=%s AND close_time_ms <= %s
                 ORDER BY open_time_ms DESC
                 LIMIT %s
                 """,
-                (symbol.upper(), interval, limit),
+                (symbol.upper(), interval, now_ms, limit),
             )
         rows = list(reversed(cur.fetchall()))
     return format_kline_rows(rows)
@@ -543,7 +544,19 @@ def update_from_archive(symbol: str, intervals: Iterable[str] = INTERVALS, start
             quote_asset_volume, number_of_trades, taker_buy_base_volume, taker_buy_quote_volume
         )
         VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-        ON DUPLICATE KEY UPDATE close_price=VALUES(close_price), volume=VALUES(volume)
+        ON DUPLICATE KEY UPDATE
+            open_time_utc=VALUES(open_time_utc),
+            open_price=VALUES(open_price),
+            high_price=VALUES(high_price),
+            low_price=VALUES(low_price),
+            close_price=VALUES(close_price),
+            volume=VALUES(volume),
+            close_time_ms=VALUES(close_time_ms),
+            close_time_utc=VALUES(close_time_utc),
+            quote_asset_volume=VALUES(quote_asset_volume),
+            number_of_trades=VALUES(number_of_trades),
+            taker_buy_base_volume=VALUES(taker_buy_base_volume),
+            taker_buy_quote_volume=VALUES(taker_buy_quote_volume)
     """
     with connect() as conn:
         for interval in intervals:
